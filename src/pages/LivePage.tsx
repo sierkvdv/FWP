@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Container, Section, Kicker } from '../components/primitives';
 import { CLUB_KIJK_URL, CLUB_URL, RADIO_URL, TV_URL, TWITCH_KANAAL, useClubStatus } from '../lib/clubStatus';
+import { stopRadio, useRadio, wisselRadio } from '../lib/radio';
 
 const t = {
   nl: {
@@ -18,10 +19,12 @@ const t = {
     geenKanaal: 'De uitzending komt hier zodra er gedraaid wordt.',
     radio: 'Deep SamSo Radio, 24/7',
     nu: 'Nu',
-    luister: 'Alleen luisteren kan ook: druk op play.',
+    luister: 'Luister de radio',
+    laadt: 'Radio start…',
+    stop: 'Stop de radio',
     geluid: 'Geluid aan',
     terug: 'Terug naar de live uitzending',
-    kijkGeluid: 'Geluid: klik in beeld op 🔊 Listen along, of zet hier de radio aan.',
+    kijkGeluid: 'Of loop zelf de club in, hieronder.',
   },
   en: {
     kicker: 'Live',
@@ -37,10 +40,12 @@ const t = {
     geenKanaal: 'The broadcast appears here when a set is on.',
     radio: 'Deep SamSo Radio, 24/7',
     nu: 'Now',
-    luister: 'Just want to listen? Press play.',
+    luister: 'Listen to the radio',
+    laadt: 'Radio starting…',
+    stop: 'Stop the radio',
     geluid: 'Sound on',
     terug: 'Back to the live broadcast',
-    kijkGeluid: 'Sound: click 🔊 Listen along in the picture, or play the radio here.',
+    kijkGeluid: 'Or walk into the club yourself, below.',
   },
 };
 
@@ -94,6 +99,7 @@ const Tv: React.FC<{ onFout: () => void; geluidTekst: string }> = ({ onFout, gel
     // meteen een audio-element op dezelfde uitzending: de video blijft stil beeld, het geluid loopt door op slot. Terug = beeld weer bij het geluid.
     const geluid = native ? new Audio() : null;
     geluidStart.current = () => {
+      stopRadio();
       if (!geluid) { el.muted = false; el.play().catch(() => {}); return; }
       geluid.src = TV_URL; geluid.play().catch(() => {}); setStil(false);
     };
@@ -175,6 +181,9 @@ const LivePage: React.FC = () => {
   const s = useClubStatus(10000);
   const [tvWeg, setTvWeg] = useState(false);
   const tvFout = React.useCallback(() => setTvWeg(true), []);
+  const radio = useRadio();
+  // 13-12: meteen kijken of er een uitzending is; zo niet direct de radioknop (niet eerst 15 s zwart beeld).
+  useEffect(() => { let weg = false; tvLeeft().then((l) => { if (!l && !weg) setTvWeg(true); }); return () => { weg = true; }; }, []);
   // op de reserve: zodra de uitzending er weer is een knop terug (niet automatisch: dat zou het geluid van de luisteraar afbreken)
   const [tvTerug, setTvTerug] = useState(false);
   useEffect(() => {
@@ -222,17 +231,26 @@ const LivePage: React.FC = () => {
             ) : (
               // 28-10: geen uitzending (pc van Sierk uit): de club zelf in kijkmodus, getekend in de browser van de kijker,
               // met de radio van de server als geluid ('Listen along' in beeld). Daaronder de radio los.
+              // 13-12: radio eerst en groot (één tik = geluid, ook op een telefoon), de club in kijkmodus eronder.
               <>
+                <div className="flex flex-col items-center gap-4 px-6 py-8 text-center">
+                  <div className="text-sm text-ink">{s.titel ? `${c.nu}: ${s.titel}` : c.radio}</div>
+                  <button
+                    type="button"
+                    onClick={() => wisselRadio(s.titel)}
+                    aria-pressed={radio !== 'uit'}
+                    className="inline-flex items-center gap-3 rounded-full bg-accent px-8 py-4 text-base font-medium text-bg transition-opacity hover:opacity-90"
+                  >
+                    {radio === 'uit' ? <span aria-hidden>▶</span> : radio === 'laadt' ? <span aria-hidden className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-bg/30 border-t-bg" /> : <span aria-hidden>■</span>}
+                    {radio === 'uit' ? c.luister : radio === 'laadt' ? c.laadt : c.stop}
+                  </button>
+                  {tvTerug && (
+                    <button onClick={() => { stopRadio(); setTvWeg(false); }} className="rounded-full border border-line px-5 py-2 text-sm text-ink">📺 {c.terug}</button>
+                  )}
+                  <div className="text-sm text-muted">{c.kijkGeluid}</div>
+                </div>
                 <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
                   <iframe title="Deep SamSo Club" className="absolute inset-0 h-full w-full" src={CLUB_KIJK_URL} allow="autoplay; fullscreen" allowFullScreen />
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-4 px-6 py-5 text-center">
-                  {tvTerug && (
-                    <button onClick={() => setTvWeg(false)} className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-bg">📺 {c.terug}</button>
-                  )}
-                  <div className="text-sm text-ink">{s.titel ? `${c.nu}: ${s.titel}` : c.radio}</div>
-                  <audio controls preload="none" src={RADIO_URL} className="w-full max-w-xs" />
-                  <div className="text-sm text-muted">{c.kijkGeluid}</div>
                 </div>
               </>
             )}

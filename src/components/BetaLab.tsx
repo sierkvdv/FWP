@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CLUB_URL, useClubStatus } from '../lib/clubStatus';
+import { useRadio, wisselRadio } from '../lib/radio';
 import AutoVideo from './AutoVideo';
 import { Container, Section, Kicker, Reveal } from './primitives';
 
@@ -26,6 +27,9 @@ const t = {
       tags: ['Browser', 'Telefoon', 'VR-bril', 'Geen account'],
       knop: 'Ga de club in',
       kijk: 'Kijk de stream',
+      luister: 'Luister de radio',
+      laadt: 'Radio start…',
+      stop: 'Stop de radio',
       feedback: 'Idee? Typ !idea in de chat.',
     },
     diepte: {
@@ -50,6 +54,9 @@ const t = {
       tags: ['Browser', 'Phone', 'VR headset', 'No account'],
       knop: 'Enter the club',
       kijk: 'Watch the stream',
+      luister: 'Listen to the radio',
+      laadt: 'Radio starting…',
+      stop: 'Stop the radio',
       feedback: 'Got an idea? Type !idea in the chat.',
     },
     diepte: {
@@ -97,6 +104,7 @@ const ClubKaart: React.FC = () => {
   const { language } = useLanguage();
   const c = t[language].club;
   const s = useClubStatus(15000);
+  const radio = useRadio();
 
   return (
     <article className="group relative flex min-h-[560px] flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface lg:min-h-[640px]">
@@ -144,6 +152,15 @@ const ClubKaart: React.FC = () => {
           <Tags items={c.tags} />
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => wisselRadio(s.titel)}
+            aria-pressed={radio !== 'uit'}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition hover:bg-white/85"
+          >
+            {radio === 'uit' ? <span aria-hidden>▶</span> : radio === 'laadt' ? <span aria-hidden className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-black/30 border-t-black" /> : <span aria-hidden>■</span>}
+            {radio === 'uit' ? c.luister : radio === 'laadt' ? c.laadt : c.stop}
+          </button>
           <a
             href={CLUB_URL}
             target="_blank"
