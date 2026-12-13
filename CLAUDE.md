@@ -30,5 +30,6 @@ React 18 + TypeScript (CRA), react-router 6, Tailwind 3, Framer Motion. Openbare
 - Harde cijfers per case; dev automatisch deployen (GitHub Actions + deploy-key); /en + hreflang en SEO (robots, sitemap, OG-beeld, structured data); Lighthouse-opruiming (ongebruikte deps/componenten).
 
 ## Stand
+- 13-12-2026: radio speelt met één tik: knop op de clubkaart (home) en direct op /live (geen 15 s wachten op de uitzending); één gedeelde speler in `src/lib/radio.ts`. Live op fwp.one (0133a24). In Chrome 3,3 s van tik tot geluid (de browser buffert; de stream zelf geeft direct ~4 s audio).
 - 15-11-2026 avond: Brein-case zegt nu wat het systeem doet (ochtendscript meet, regels ontstaan in een sessie); EN-labels (Own system/product, Build/Automate); "Bekijk in 3D" niet meer op het beeld. Op fwp.sierk.dev, niet op `main`.
 - 15-11-2026: cases De Maquette (bouwen) en Brein (automatiseren) toegevoegd op `redesign`, met knop "Bekijk in 3D" naar de openbare versies; op home op plek 2 en 4. Staat op fwp.sierk.dev, nog niet op `main`/fwp.one (wacht op Sierks ok).
